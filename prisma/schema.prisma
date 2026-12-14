@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum KycTier {
+  UNVERIFIED // Capped at max 40% Stage 1 material deposit
+  VERIFIED   // Unlocks up to 60% Stage 1 deposit after 10+ dispute-free orders
+}
+
+enum OrderStatus {
+  DRAFT
+  PENDING_PAYMENT
+  FUNDED_STAGE_1   // Paid in full; Stage 1 material deposit triggered
+  IN_PRODUCTION    // Vendor actively producing item
+  STAGE_2_REVIEW   // Vendor uploaded proof; 24h buyer review window active
+  DISPATCHED       // Stage 2 released; item handed to logistics
+  DELIVERY_WINDOW  // Delivered/waybill confirmed; 48h inspection window active
+  COMPLETED        // Stage 3 released; Fulfillment Score updated
+  DISPUTED         // Unreleased tranches frozen; 48h evidence window active
+  RESOLVED         // Admin/policy arbitration completed
+  CANCELLED        // Cancelled prior to payment
+}
+
+enum FeeBearer {
+  VENDOR
+  BUYER
+  SPLIT
+}
+
+enum TrancheType {
+  BUYER_COLLECTION // Incoming full payment from buyer
+  STAGE_1_DEPOSIT  // Material deposit payout to vendor
+  STAGE_2_PROOF    // Proof-of-work milestone payout to vendor
+  STAGE_3_FINAL    // Final delivery settlement payout to vendor
+  BUYER_REFUND     // Refund of unreleased tranches to buyer
+}
+
+enum TransactionStatus {
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+}
+
+enum ProofStage {
+  STAGE_2_PROOF
+  STAGE_3_DISPATCH
+  DISPUTE_EVIDENCE
+}
+
+enum ActorType {
+  SYSTEM
+  VENDOR
+  BUYER
+  ADMIN
+}
+
+// ==========================================
+// CORE MODELS
+// ==========================================
+
+model Vendor {
+  id                    String   @id @default(cuid())
+  email                 String   @unique
+  phone                 String   @unique
+  businessName          String
+  handle                String   @unique // Used for public profile: /v/[handle]
+  bio                   String?
+  instagramHandle       String?
+  tiktokHandle          String?
+
+  // Payout Bank Details (Resolved via Paystack/Monnify)
+  bankCode              String?
+  bankName              String?
+  accountNumber         String?
+  accountName           String?
+  paystackRecipientCode String?  @unique
+
+  // Trust & Verification Metrics
+  kycTier               KycTier  @default(UNVERIFIED)
+  bvnVerified           Boolean  @default(false)
+  cacNumber             String?
+  completedOrdersCount  Int      @default(0)
+  onTimeDeliveriesCount Int      @default(0)
+  disputedOrdersCount   Int      @default(0)
+
+  orders                Order[]
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([handle])
+}
+
+model Order {
+  id                   String      @id @default(cuid())
+  slug                 String      @unique // Public checkout slug: /o/[slug]
+  vendorId             String
+  vendor               Vendor      @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+
+  // Buyer Contact Details (Captured at link creation or checkout)
+  buyerName            String
+  buyerPhone           String
+  buyerEmail           String?
+  specsConfirmedByBuyer Boolean    @default(false)
+  specsConfirmedAt     DateTime?
+
+  // Locked Specification Contract
+  title                String
+  description          String?
+  specsJson            Json        // { size, color, material, measurements, customNotes }
+  deliveryDeadline     DateTime
+
+  // State Machine & Timers
+  status               OrderStatus @default(PENDING_PAYMENT)
+  stage2ReviewEndsAt   DateTime?   // 24h auto-approval deadline
+  deliveryWindowEndsAt DateTime?   // 48h post-delivery auto-release deadline
+  disputeWindowEndsAt  DateTime?   // 48h evidence submission deadline
+
+  // Financial Breakdown (All amounts strictly in KOBO)
+  itemAmountKobo       Int         // Base price of the item (min 1,000,000 kobo = ₦10,000)
+  platformFeeKobo      Int         // Uyota orchestration fee (e.g., 2.0%)
+  gatewayFeeKobo       Int         // Estimated/actual processor fee
+  totalChargeKobo      Int         // Exact amount charged to buyer at checkout
+  vendorNetTotalKobo   Int         // Exact net amount vendor receives across all 3 stages
+  feeBearer            FeeBearer   @default(SPLIT)
+
+  // Tranche Configuration (Must sum to 100)
+  stage1Pct            Int         @default(40)
+  stage2Pct            Int         @default(30)
+  stage3Pct            Int         @default(30)
+
+  // Logistics Details
+  courierName          String?
+  waybillNumber        String?
+  dispatchedAt         DateTime?
+  deliveredAt          DateTime?
+
+  // Relations
+  proofs               OrderMilestoneProof[]
+  transactions         LedgerTransaction[]
+  stateLogs            OrderStateLog[]
+
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  @@index([vendorId, status])
+  @@index([slug])
+}
+
+model OrderMilestoneProof {
+  id          String     @id @default(cuid())
+  orderId     String
+  order       Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  stage       ProofStage
+  submittedBy ActorType
+  mediaUrls   String[]   // Cloudflare R2 object keys/URLs
+  notes       String?
+  approvedAt  DateTime?
+  createdAt   DateTime   @default(now())
+
+  @@index([orderId, stage])
+}
+
+model LedgerTransaction {
+  id                 String            @id @default(cuid())
+  orderId            String
+  order              Order             @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  tranche            TrancheType
+  amountKobo         Int
+  currency           String            @default("NGN")
+  status             TransactionStatus @default(PENDING)
+
+  // Safeguards against double-payouts & webhook replays
+  idempotencyKey     String            @unique // e.g., "ord_clx123_STAGE_1_DEPOSIT"
+  gatewayReference   String?           @unique
+  destinationAccount String?
+  rawGatewayPayload  Json?
+
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@index([orderId, tranche])
+}
+
+model OrderStateLog {
+  id         String       @id @default(cuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  actorType  ActorType
+  actorId    String?
+  reason     String?
+  metadata   Json?
+  createdAt  DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+}
