@@ -11,9 +11,7 @@ const InitiateCheckoutSchema = z.object({
     .string()
     .email("Please enter a valid email address for your receipt"),
   specsAccepted: z.literal(true, {
-    errorMap: () => ({
-      message: "You must confirm the locked order specifications first.",
-    }),
+    message: "You must confirm the locked order specifications first.",
   }),
 });
 

@@ -11,19 +11,13 @@ import {
   listNigerianBanks,
   resolveBankAccount,
 } from "@/lib/paystack/client";
+import { redirect } from "next/navigation";
+import { getAuthenticatedVendor } from "@/lib/auth/session";
 
-/**
- * Temporary helper until auth session (Phase 5) is wired up:
- * Fetches the seeded test vendor (`krove-studio`).
- */
 export async function getActiveVendor() {
-  const vendor = await prisma.vendor.findUnique({
-    where: { handle: "krove-studio" },
-  });
+  const vendor = await getAuthenticatedVendor();
   if (!vendor) {
-    throw new Error(
-      "Active vendor not found. Run `npx tsx prisma/seed.ts` first."
-    );
+    redirect("/login");
   }
   return vendor;
 }

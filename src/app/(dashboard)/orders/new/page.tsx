@@ -38,7 +38,7 @@ export default function NewOrderPage() {
     customNotes: "",
     deliveryDeadline: "",
     itemAmountNaira: "25000",
-    feeBearer: FeeBearer.SPLIT,
+    feeBearer: FeeBearer.SPLIT as FeeBearer,
     stage1Pct: 40,
     stage2Pct: 30,
     stage3Pct: 30,

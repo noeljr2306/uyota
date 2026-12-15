@@ -2,6 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import {
+  approveStage2ProofByBuyer,
+  confirmDeliveryByBuyer,
+  openOrderDispute,
+} from "./lifecycle-actions";
 import { OrderStatus } from "@prisma/client";
 import { initiateBuyerCheckout } from "./actions";
 import { Button } from "@/components/ui/button";
@@ -304,17 +310,99 @@ export function OrderCheckoutClient({
           </CardContent>
         </Card>
       ) : (
-        <Card className="border-primary/30 bg-primary/5">
-          <CardContent className="space-y-1 py-5 text-sm">
-            <p className="font-medium">Escrow Funded & Active</p>
-            <p className="text-muted-foreground">
-              Current Stage:{" "}
-              <span className="text-foreground font-medium">
-                {order.status}
-              </span>
-              {order.waybillNumber &&
-                ` • Waybill: ${order.waybillNumber} (${order.courierName})`}
-            </p>
+        <Card className="border-[#EA580C]/40 bg-[#111114]">
+          <CardContent className="space-y-4 py-5 text-sm">
+            <div className="space-y-1">
+              <p className="font-semibold text-[#F97316]">
+                Escrow Funded & Protected
+              </p>
+              <p className="text-muted-foreground">
+                Current Stage:{" "}
+                <span className="font-medium text-white">
+                  {order.status.replaceAll("_", " ")}
+                </span>
+                {order.waybillNumber &&
+                  ` • Waybill: ${order.waybillNumber} (${order.courierName})`}
+              </p>
+            </div>
+
+            {order.status === OrderStatus.STAGE_2_REVIEW && (
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Button
+                  type="button"
+                  disabled={isPending}
+                  className="bg-[#EA580C] font-semibold text-white hover:bg-[#F97316]"
+                  onClick={() =>
+                    startTransition(async () => {
+                      const res = await approveStage2ProofByBuyer(order.slug);
+                      if (!res.success) toast.error(res.error);
+                      else
+                        toast.success(
+                          "Stage 2 approved! Milestone released to vendor."
+                        );
+                    })
+                  }
+                >
+                  Approve Proof-of-Work ({order.stage2Pct}%)
+                </Button>
+              </div>
+            )}
+
+            {order.status === OrderStatus.DELIVERY_WINDOW && (
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Button
+                  type="button"
+                  disabled={isPending}
+                  className="bg-emerald-600 font-semibold text-white hover:bg-emerald-500"
+                  onClick={() =>
+                    startTransition(async () => {
+                      const res = await confirmDeliveryByBuyer(order.slug);
+                      if (!res.success) toast.error(res.error);
+                      else
+                        toast.success(
+                          "Delivery confirmed! Final settlement released."
+                        );
+                    })
+                  }
+                >
+                  Confirm Satisfactory Delivery ({order.stage3Pct}%)
+                </Button>
+              </div>
+            )}
+
+            {(order.status === OrderStatus.FUNDED_STAGE_1 ||
+              order.status === OrderStatus.IN_PRODUCTION ||
+              order.status === OrderStatus.STAGE_2_REVIEW ||
+              order.status === OrderStatus.DISPATCHED ||
+              order.status === OrderStatus.DELIVERY_WINDOW) && (
+              <div className="border-t border-[#27272A] pt-3">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() => {
+                    const reason = window.prompt(
+                      "Describe the issue (e.g., missed deadline, wrong size/color, damaged item):"
+                    );
+                    if (!reason || reason.trim().length < 5) return;
+                    startTransition(async () => {
+                      const res = await openOrderDispute({
+                        orderSlug: order.slug,
+                        reason,
+                      });
+                      if (!res.success) toast.error(res.error);
+                      else
+                        toast.error(
+                          "Dispute opened. Unreleased funds are now frozen."
+                        );
+                    });
+                  }}
+                >
+                  Report Issue & Freeze Remaining Funds
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
