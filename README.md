@@ -1,195 +1,21 @@
 <div align="center">
 
+<img src="https://img.shields.io/badge/UYOTA-MILESTONE_ESCROW-EA580C?style=for-the-badge&labelColor=09090B" alt="Uyota Milestone Escrow" />
+
 # UYOTA
 
-**Non-Custodial Milestone Escrow & Order Protection for Custom Social Commerce**
-<<<<<<< HEAD
+### Protected orders for made-to-order social commerce
 
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma)](https://www.prisma.io/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
+_Lock the details. Release funds by milestone. Protect every side._
 
-_Protecting buyers from pre-order scams while unlocking staged working capital for bespoke vendors._
+[![Next.js](https://img.shields.io/badge/Next.js-16-09090B?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)](https://www.prisma.io/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon_or_Supabase-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](#license)
 
-</div>
-
----
-
-## Overview
-
-**Uyota** is milestone-based escrow, specification-locking, and order-tracking infrastructure built for pre-order, bespoke, and made-to-order social commerce (independent streetwear labels, custom tailors, shoemakers, luxury wig makers, and artisans selling across Instagram, WhatsApp, and TikTok).
-
-Unlike generic "all-or-nothing" escrow platforms that freeze 100% of funds until final delivery—starving custom makers of upfront material liquidity—Uyota splits each protected checkout into programmable production tranches orchestrated on top of licensed payment rails.
-
----
-
-## Core Architecture
-
-Uyota enforces a strict separation between **state orchestration** and **fund custody**:
-
-```text
-[ Buyer Browser (Zero-App Web Link) ]
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│      Licensed Payment Rail      │  ◄── Captures & holds funds in regulated pool
-│      (Paystack / Monnify)       │
-└────────────────┬────────────────┘
-                 │  HMAC-SHA512 Verified Webhooks
-                 ▼
-┌─────────────────────────────────┐
-│           UYOTA CORE            │
-│  • Locked Specification Ledger  │
-│  • Kobo-Exact Tranche Engine    │
-│  • Deterministic Timer Queues   │
-└────────────────┬────────────────┘
-                 │  Idempotent Split Directives
-                 ▼
-┌─────────────────────────────────┐
-│    Vendor Settlement Account    │  ◄── Staged Releases: Deposit → Proof → Delivery
-└─────────────────────────────────┘
-```
-
-### How an Order Moves Through Uyota
-
-| Stage                        | State                           | Trigger & Financial Action                                                                                                                                                          |
-| :--------------------------- | :------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0. Spec Lock**             | `PENDING_PAYMENT`               | Vendor creates a smart order link locking exact specs (size, color, fabric, notes), delivery deadline, and tranche splits.                                                          |
-| **1. Material Deposit**      | `FUNDED_STAGE_1`                | Buyer pays via bank transfer, card, or USSD (no app download required). **Stage 1 (e.g., 40%)** disburses immediately so the vendor can buy raw materials.                          |
-| **2. Proof-of-Work**         | `STAGE_2_REVIEW`                | Vendor uploads timestamped photo/video progress. Buyer has **24 hours** to approve or flag issues before **Stage 2 (e.g., 30%)** auto-releases.                                     |
-| **3. Delivery & Settlement** | `DELIVERY_WINDOW` → `COMPLETED` | Vendor logs dispatch/waybill. After delivery, a **48-hour inspection countdown** runs before **Stage 3 (final 30%)** settles and updates the vendor's public **Fulfillment Score**. |
-| **Exception Path**           | `DISPUTED` → `RESOLVED`         | Unreleased tranches freeze immediately while both sides submit evidence evaluated against the locked specs from Stage 0.                                                            |
-
----
-
-## Key Features & Guardrails
-
-- **Bank-Agnostic, Zero-App Buyer Checkout:** Lightweight mobile links (`/o/[slug]`) designed for fast loading inside Instagram, TikTok, and WhatsApp in-app browsers.
-- **Integer Kobo Ledger:** All financial calculations run strictly in integer kobo (`1 NGN = 100 kobo`) with deterministic remainder reconciliation and an immutable `LedgerTransaction` + `OrderStateLog` audit trail.
-- **Tiered Anti-Fraud Deposit Caps:** New unverified vendors are capped at a **40% Stage 1 material deposit**, unlocking up to **60%** after KYC verification and 10+ dispute-free fulfilled orders.
-- **Small-Ticket Margin Protection:** Enforces a **₦10,000 minimum order floor** and supports flexible fee allocation (`BUYER`, `VENDOR`, or `SPLIT`).
-- **Deterministic Auto-Release Safeguards:** Protects vendors from buyer ghosting after delivery while giving buyers a fair inspection window.
-
----
-
-## Tech Stack
-
-- **Framework:** Next.js 16 (App Router, Server Actions, Route Handlers) & TypeScript
-- **Styling & UI:** Tailwind CSS, Shadcn UI, Lucide Icons
-- **Database & ORM:** PostgreSQL & Prisma 7 (`@prisma/adapter-pg`)
-- **Payments & Payouts:** Paystack REST API (Bank Resolution, Transfer Recipients, Checkout Initialization, Split Transfers)
-- **Timers & Rate Limiting:** Upstash QStash & Redis _(Phase 4–5)_
-- **Storage & Notifications:** Cloudflare R2, Resend, WhatsApp Business Cloud API _(Phase 4–5)_
-
----
-
-## Project Structure
-
-```text
-src/
-├── app/
-│   ├── (auth)/                   # Vendor authentication
-│   ├── (dashboard)/              # Vendor payout settings & order link generator
-│   ├── o/[orderSlug]/            # Public zero-app buyer checkout & tracking view
-│   ├── v/[vendorHandle]/         # Public vendor Fulfillment Score profile
-│   ├── admin/                    # Dispute arbitration & payout freeze console
-│   └── api/
-│       ├── webhooks/paystack/    # HMAC-SHA512 verified payment & transfer events
-│       └── jobs/auto-release/    # Delayed timer callbacks (24h / 48h)
-├── lib/
-│   ├── prisma.ts                 # PostgreSQL connection pool & Prisma 7 client
-│   ├── escrow/
-│   │   ├── calculator.ts         # Kobo-exact fee & tranche split engine
-│   │   ├── state-machine.ts      # Allowed state transition guards
-│   │   └── types.ts              # Zod validation schemas
-│   ├── paystack/
-│   │   └── client.ts             # Paystack API wrapper
-│   ├── storage/                  # Pre-signed R2 upload utilities
-│   └── notifications/            # WhatsApp & email templates
-└── prisma/
-    ├── schema.prisma             # Database models & enums
-    └── seed.ts                   # Development vendor seed script
-```
-
----
-
-## Local Development Setup
-
-### 1. Prerequisites
-
-- Node.js `v20+`
-- PostgreSQL `v15+` running locally (or a hosted Postgres URL)
-- A [Paystack](https://paystack.com/) developer account (Test Keys)
-
-### 2. Installation
-
-```bash
-git clone [https://github.com/](https://github.com/)<your-username>/uyota.git
-cd uyota
-npm install
-```
-
-### 3. Environment Configuration
-
-Copy the example environment file and fill in your local PostgreSQL and Paystack credentials:
-
-```bash
-cp .env.example .env
-```
-
-Required variables for local development:
-
-```env
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/uyota_dev?schema=public"
-PAYSTACK_SECRET_KEY="sk_test_xxxxxxxxxxxxxxxxxxxxxxxx"
-NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY="pk_test_xxxxxxxxxxxxxxxxxxxxxxxx"
-```
-
-### 4. Database Setup & Seed
-
-```bash
-npx prisma migrate dev --name init_uyota_core
-npx prisma generate
-npx tsx prisma/seed.ts
-```
-
-### 5. Run the Development Server
-
-```bash
-npm run dev
-```
-
-Open `http://localhost:3000/settings` to connect a test bank account and `http://localhost:3000/orders/new` to generate your first spec-locked order link.
-
----
-
-## Build Roadmap
-
-- [x] **Phase 0:** Project scaffolding, TypeScript strict mode, Tailwind/Shadcn UI, Husky pre-commit hooks
-- [x] **Phase 1:** PostgreSQL schema, double-entry kobo ledger, tranche calculator & state machine guards
-- [x] **Phase 2:** Paystack bank resolution, transfer recipient registration & spec-locked order link generator
-- [ ] **Phase 3:** Zero-app `/o/[orderSlug]` buyer checkout UI & idempotent Paystack webhook handler
-- [ ] **Phase 4:** Cloudflare R2 proof-of-work uploads, 24h/48h auto-release timers & dispute freeze flow
-- [ ] **Phase 5:** WhatsApp/Email notifications, public `/v/[handle]` Fulfillment Score profile & production hardening
-
----
-
-## License
-
-=======
-
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma)](https://www.prisma.io/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-
-_Protecting buyers from pre-order scams while unlocking staged working capital for bespoke vendors._
+[Overview](#overview) · [How It Works](#how-it-works) · [Features](#features) · [Getting Started](#getting-started) · [Architecture](#architecture)
 
 </div>
 
@@ -197,165 +23,296 @@ _Protecting buyers from pre-order scams while unlocking staged working capital f
 
 ## Overview
 
-**Uyota** is milestone-based escrow, specification-locking, and order-tracking infrastructure built for pre-order, bespoke, and made-to-order social commerce (independent streetwear labels, custom tailors, shoemakers, luxury wig makers, and artisans selling across Instagram, WhatsApp, and TikTok).
+**Uyota** is milestone-based escrow infrastructure for independent brands and artisans selling custom, pre-order, and made-to-order products through WhatsApp, Instagram, TikTok, and other social channels.
 
-Unlike generic "all-or-nothing" escrow platforms that freeze 100% of funds until final delivery—starving custom makers of upfront material liquidity—Uyota splits each protected checkout into programmable production tranches orchestrated on top of licensed payment rails.
+It replaces a simple "pay now, wait, hope" transaction with a locked specification, programmable payments, proof of work, and staged settlement.
+
+> A vendor can fund production without freezing the buyer's money for the entire order, while the buyer has a clear dispute baseline and production visibility.
 
 ---
 
-## Core Architecture
+## How It Works
 
-Uyota enforces a strict separation between **state orchestration** and **fund custody**:
+```mermaid
+flowchart LR
+    A["Vendor creates order"] --> B["Specifications are locked"]
+    B --> C["Buyer pays securely"]
+    C --> D["Stage 1 · Material deposit"]
+    D --> E["Vendor adds proof of work"]
+    E --> F["Stage 2 · Production release"]
+    F --> G["Vendor dispatches order"]
+    G --> H["Stage 3 · Delivery settlement"]
 
-```text
-[ Buyer Browser (Zero-App Web Link) ]
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│      Licensed Payment Rail      │  ◄── Captures & holds funds in regulated pool
-│      (Paystack / Monnify)       │
-└────────────────┬────────────────┘
-                 │  HMAC-SHA512 Verified Webhooks
-                 ▼
-┌─────────────────────────────────┐
-│           UYOTA CORE            │
-│  • Locked Specification Ledger  │
-│  • Kobo-Exact Tranche Engine    │
-│  • Deterministic Timer Queues   │
-└────────────────┬────────────────┘
-                 │  Idempotent Split Directives
-                 ▼
-┌─────────────────────────────────┐
-│    Vendor Settlement Account    │  ◄── Staged Releases: Deposit → Proof → Delivery
-└─────────────────────────────────┘
+    E -. buyer approval or 24h timer .-> F
+    G -. delivery confirmation or 48h timer .-> H
+
+    D --> X["Dispute"]
+    E --> X
+    G --> X
+    X --> Y["Evidence review"]
+    Y --> Z["Admin resolution"]
 ```
 
-### How an Order Moves Through Uyota
-
-| Stage                        | State                           | Trigger & Financial Action                                                                                                                                                          |
-| :--------------------------- | :------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0. Spec Lock**             | `PENDING_PAYMENT`               | Vendor creates a smart order link locking exact specs (size, color, fabric, notes), delivery deadline, and tranche splits.                                                          |
-| **1. Material Deposit**      | `FUNDED_STAGE_1`                | Buyer pays via bank transfer, card, or USSD (no app download required). **Stage 1 (e.g., 40%)** disburses immediately so the vendor can buy raw materials.                          |
-| **2. Proof-of-Work**         | `STAGE_2_REVIEW`                | Vendor uploads timestamped photo/video progress. Buyer has **24 hours** to approve or flag issues before **Stage 2 (e.g., 30%)** auto-releases.                                     |
-| **3. Delivery & Settlement** | `DELIVERY_WINDOW` → `COMPLETED` | Vendor logs dispatch/waybill. After delivery, a **48-hour inspection countdown** runs before **Stage 3 (final 30%)** settles and updates the vendor's public **Fulfillment Score**. |
-| **Exception Path**           | `DISPUTED` → `RESOLVED`         | Unreleased tranches freeze immediately while both sides submit evidence evaluated against the locked specs from Stage 0.                                                            |
+| Stage                  | Order state                      | What happens                                                                                 |
+| :--------------------- | :------------------------------- | :------------------------------------------------------------------------------------------- |
+| **Specification lock** | `PENDING_PAYMENT`                | Size, color, material, custom notes, deadline, fee bearer, and tranches are recorded.        |
+| **Material deposit**   | `FUNDED_STAGE_1`                 | Buyer checkout succeeds and the Stage 1 payout is released to the vendor.                    |
+| **Proof of work**      | `STAGE_2_REVIEW`                 | Production media is uploaded; buyer approval or the timer can trigger Stage 2.               |
+| **Delivery**           | `DISPATCHED` → `DELIVERY_WINDOW` | Courier and waybill details are recorded, with an inspection window before final settlement. |
+| **Completion**         | `COMPLETED`                      | The final tranche settles and fulfillment metrics are updated.                               |
+| **Exception**          | `DISPUTED` → `RESOLVED`          | Unreleased funds freeze while evidence is reviewed against the locked specifications.        |
 
 ---
 
-## Key Features & Guardrails
+## Features
 
-- **Bank-Agnostic, Zero-App Buyer Checkout:** Lightweight mobile links (`/o/[slug]`) designed for fast loading inside Instagram, TikTok, and WhatsApp in-app browsers.
-- **Integer Kobo Ledger:** All financial calculations run strictly in integer kobo (`1 NGN = 100 kobo`) with deterministic remainder reconciliation and an immutable `LedgerTransaction` + `OrderStateLog` audit trail.
-- **Tiered Anti-Fraud Deposit Caps:** New unverified vendors are capped at a **40% Stage 1 material deposit**, unlocking up to **60%** after KYC verification and 10+ dispute-free fulfilled orders.
-- **Small-Ticket Margin Protection:** Enforces a **₦10,000 minimum order floor** and supports flexible fee allocation (`BUYER`, `VENDOR`, or `SPLIT`).
-- **Deterministic Auto-Release Safeguards:** Protects vendors from buyer ghosting after delivery while giving buyers a fair inspection window.
+<table>
+  <tr>
+    <td width="50%">
+      <h3>Buyer Protection</h3>
+      <ul>
+        <li>Locked specifications as the dispute baseline</li>
+        <li>Mobile-first zero-app checkout link</li>
+        <li>24-hour proof review and 48-hour delivery inspection</li>
+        <li>Public vendor trust and fulfillment profile</li>
+      </ul>
+    </td>
+    <td width="50%">
+      <h3>Vendor Enablement</h3>
+      <ul>
+        <li>Staged material, production, and delivery payouts</li>
+        <li>Paystack bank resolution and transfer recipients</li>
+        <li>Proof upload and dispatch management</li>
+        <li>Protected order dashboard and settlement visibility</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <h3>Financial Integrity</h3>
+      <ul>
+        <li>Integer kobo calculations with exact remainder handling</li>
+        <li>Immutable state and ledger audit trails</li>
+        <li>Idempotency keys for collections and milestone payouts</li>
+        <li>Verified Paystack webhook signatures</li>
+      </ul>
+    </td>
+    <td>
+      <h3>Trust & Safety</h3>
+      <ul>
+        <li>40% default Stage 1 cap for unverified vendors</li>
+        <li>60% cap unlocked through verification and delivery history</li>
+        <li>Minimum ₦10,000 order threshold</li>
+        <li>Admin arbitration and unreleased-funds freeze flow</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
 ---
 
 ## Tech Stack
 
-- **Framework:** Next.js 16 (App Router, Server Actions, Route Handlers) & TypeScript
-- **Styling & UI:** Tailwind CSS, Shadcn UI, Lucide Icons
-- **Database & ORM:** PostgreSQL & Prisma 7 (`@prisma/adapter-pg`)
-- **Payments & Payouts:** Paystack REST API (Bank Resolution, Transfer Recipients, Checkout Initialization, Split Transfers)
-- **Timers & Rate Limiting:** Upstash QStash & Redis _(Phase 4–5)_
-- **Storage & Notifications:** Cloudflare R2, Resend, WhatsApp Business Cloud API _(Phase 4–5)_
+| Area              | Technology                                                            |
+| :---------------- | :-------------------------------------------------------------------- |
+| Application       | Next.js 16 App Router, React 19, Server Actions, Route Handlers       |
+| Language          | TypeScript 5                                                          |
+| Styling           | Tailwind CSS 4, shadcn/ui, Lucide React                               |
+| Database          | PostgreSQL, Prisma 7, `@prisma/adapter-pg`                            |
+| Payments          | Paystack checkout, bank resolution, transfer recipients, and webhooks |
+| Automation        | Upstash QStash and Redis                                              |
+| Storage           | Cloudflare R2                                                         |
+| Notifications     | Resend and WhatsApp Business Cloud API                                |
+| Validation & Auth | Zod, signed HTTP-only vendor sessions                                 |
 
 ---
 
-## Project Structure
+## Architecture
+
+```text
+Buyer / Vendor browser
+          │
+          ▼
+Next.js App Router
+ ├── Public /o/[orderSlug] checkout
+ ├── Vendor dashboard and order controls
+ ├── Public /v/[vendorHandle] trust profile
+ ├── /admin dispute console
+ ├── Paystack webhook handler
+ └── Auto-release job endpoint
+          │
+          ▼
+Prisma 7 + PostgreSQL
+ ├── Vendor and order state
+ ├── Locked specifications
+ ├── Milestone proof records
+ ├── Kobo ledger transactions
+ └── Immutable order state logs
+          │
+          ├──── Paystack collections and transfers
+          ├──── Cloudflare R2 media storage
+          ├──── Upstash timers and rate limiting
+          └──── Resend / WhatsApp notifications
+```
+
+<details>
+<summary><strong>Project structure</strong></summary>
 
 ```text
 src/
 ├── app/
-│   ├── (auth)/                   # Vendor authentication
-│   ├── (dashboard)/              # Vendor payout settings & order link generator
-│   ├── o/[orderSlug]/            # Public zero-app buyer checkout & tracking view
-│   ├── v/[vendorHandle]/         # Public vendor Fulfillment Score profile
-│   ├── admin/                    # Dispute arbitration & payout freeze console
+│   ├── (auth)/login/             # Vendor authentication
+│   ├── (dashboard)/              # Orders, payouts, and settings
+│   ├── o/[orderSlug]/            # Buyer checkout and lifecycle
+│   ├── v/[vendorHandle]/         # Public fulfillment profile
+│   ├── admin/                    # Dispute arbitration
 │   └── api/
-│       ├── webhooks/paystack/    # HMAC-SHA512 verified payment & transfer events
-│       └── jobs/auto-release/    # Delayed timer callbacks (24h / 48h)
-├── lib/
-│   ├── prisma.ts                 # PostgreSQL connection pool & Prisma 7 client
-│   ├── escrow/
-│   │   ├── calculator.ts         # Kobo-exact fee & tranche split engine
-│   │   ├── state-machine.ts      # Allowed state transition guards
-│   │   └── types.ts              # Zod validation schemas
-│   ├── paystack/
-│   │   └── client.ts             # Paystack API wrapper
-│   ├── storage/                  # Pre-signed R2 upload utilities
-│   └── notifications/            # WhatsApp & email templates
-└── prisma/
-    ├── schema.prisma             # Database models & enums
-    └── seed.ts                   # Development vendor seed script
+│       ├── webhooks/paystack/    # Signed payment and transfer events
+│       ├── jobs/auto-release/    # QStash timer callback
+│       └── uploads/presign/      # R2 upload support
+├── components/ui/                # shadcn/ui components
+└── lib/
+    ├── auth/                     # Signed vendor sessions
+    ├── escrow/                   # Calculations, milestones, types, state machine
+    ├── notifications/            # Resend and WhatsApp dispatcher
+    ├── paystack/                 # Paystack API client
+    ├── security/                 # Rate limiting
+    └── storage/r2.ts             # Cloudflare R2 client
+
+prisma/
+├── schema.prisma                 # Models, enums, and audit data
+├── seed.ts                       # Development seed
+└── migrations/                   # Database migrations
 ```
+
+</details>
 
 ---
 
-## Local Development Setup
+## Getting Started
 
-### 1. Prerequisites
+### Prerequisites
 
-- Node.js `v20+`
-- PostgreSQL `v15+` running locally (or a hosted Postgres URL)
-- A [Paystack](https://paystack.com/) developer account (Test Keys)
+- [Node.js 20+](https://nodejs.org/)
+- PostgreSQL 15+ or a hosted PostgreSQL database
+- [Paystack test account](https://paystack.com/)
+- Optional Upstash, Cloudflare R2, Resend, and WhatsApp credentials
 
-### 2. Installation
+### 1. Clone and install
 
 ```bash
-git clone [https://github.com/](https://github.com/)<your-username>/uyota.git
+git clone https://github.com/noeljr2306/uyota.git
 cd uyota
 npm install
 ```
 
-### 3. Environment Configuration
-
-Copy the example environment file and fill in your local PostgreSQL and Paystack credentials:
+### 2. Configure the environment
 
 ```bash
 cp .env.example .env
 ```
 
-Required variables for local development:
+On Windows PowerShell:
 
-```env
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/uyota_dev?schema=public"
-PAYSTACK_SECRET_KEY="sk_test_xxxxxxxxxxxxxxxxxxxxxxxx"
-NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY="pk_test_xxxxxxxxxxxxxxxxxxxxxxxx"
+```powershell
+Copy-Item .env.example .env
 ```
 
-### 4. Database Setup & Seed
+Start with these required values:
+
+| Variable                          | Purpose                                                |
+| :-------------------------------- | :----------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`             | Public app origin, for example `http://localhost:3000` |
+| `DATABASE_URL`                    | PostgreSQL connection string                           |
+| `PAYSTACK_SECRET_KEY`             | Paystack server key                                    |
+| `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` | Paystack public key                                    |
+| `SESSION_SECRET`                  | Optional in development; strongly set in production    |
+
+Optional integrations are already mapped in `.env.example` for:
+
+- Upstash QStash and Redis
+- Cloudflare R2
+- Resend
+- WhatsApp Business Cloud API
+
+> Replace every example credential before running the app. Never commit real secrets.
+
+### 3. Prepare the database
 
 ```bash
-npx prisma migrate dev --name init_uyota_core
-npx prisma generate
-npx tsx prisma/seed.ts
+npm run db:generate
+npm run db:push
+npm run db:migrate
 ```
 
-### 5. Run the Development Server
+The repository also includes:
+
+```bash
+npm run db:studio
+```
+
+### 4. Run Uyota
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000/settings` to connect a test bank account and `http://localhost:3000/orders/new` to generate your first spec-locked order link.
+Open [http://localhost:3000/login](http://localhost:3000/login) to enter the vendor flow.
+
+Useful routes:
+
+| Route               | Purpose                            |
+| :------------------ | :--------------------------------- |
+| `/login`            | Vendor sign-in and onboarding      |
+| `/orders`           | Protected order dashboard          |
+| `/orders/new`       | Create a spec-locked checkout link |
+| `/settings`         | Register payout bank details       |
+| `/v/[vendorHandle]` | Public fulfillment trust profile   |
+| `/admin`            | Dispute arbitration console        |
 
 ---
 
-## Build Roadmap
+## Scripts
 
-- [x] **Phase 0:** Project scaffolding, TypeScript strict mode, Tailwind/Shadcn UI, Husky pre-commit hooks
-- [x] **Phase 1:** PostgreSQL schema, double-entry kobo ledger, tranche calculator & state machine guards
-- [x] **Phase 2:** Paystack bank resolution, transfer recipient registration & spec-locked order link generator
-- [ ] **Phase 3:** Zero-app `/o/[orderSlug]` buyer checkout UI & idempotent Paystack webhook handler
-- [ ] **Phase 4:** Cloudflare R2 proof-of-work uploads, 24h/48h auto-release timers & dispute freeze flow
-- [ ] **Phase 5:** WhatsApp/Email notifications, public `/v/[handle]` Fulfillment Score profile & production hardening
+| Command               | Description                                        |
+| :-------------------- | :------------------------------------------------- |
+| `npm run dev`         | Start the Next.js development server               |
+| `npm run build`       | Create a production build                          |
+| `npm run start`       | Run the production build                           |
+| `npm run lint`        | Run ESLint                                         |
+| `npm run typecheck`   | Run the TypeScript compiler without emitting files |
+| `npm run db:generate` | Generate the Prisma client                         |
+| `npm run db:push`     | Push the schema to the configured database         |
+| `npm run db:migrate`  | Create and apply development migrations            |
+| `npm run db:studio`   | Open Prisma Studio                                 |
+
+---
+
+## Production Integration Notes
+
+- Configure Paystack webhooks to point to `/api/webhooks/paystack`.
+- The webhook validates `x-paystack-signature` using `PAYSTACK_SECRET_KEY`.
+- Configure QStash callbacks for `/api/jobs/auto-release` and provide the two QStash signing keys.
+- Set the public application URL explicitly in deployed environments.
+- Configure R2 CORS and public or signed delivery behavior before enabling proof media in production.
+- Use a persistent PostgreSQL database and a securely generated `SESSION_SECRET`.
+
+---
+
+## Contributing
+
+Contributions are welcome.
+
+1. Fork the repository.
+2. Create a focused feature branch.
+3. Make your change and add or update tests where relevant.
+4. Run `npm run typecheck` and `npm run lint`.
+5. Open a pull request describing the behavior and verification.
+
+Please keep financial logic deterministic and preserve kobo-safe integer arithmetic.
 
 ---
 
 ## License
 
-> > > > > > > 8ba0af092d634d1ec002344addd02654e74506b7
-> > > > > > > MIT
+Uyota is released under the MIT License.
